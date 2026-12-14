@@ -1,0 +1,5 @@
+---
+# TRaSH Guides layout: downloads and media on one filesystem so the *arr apps can hardlink.
+media_data_dir: /srv/data
+media_appdata_dir: /srv/appdata
+media_compose_dir: /opt/media
