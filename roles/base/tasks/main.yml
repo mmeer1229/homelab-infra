@@ -52,6 +52,8 @@
     paths: /sys/bus/platform/drivers/ideapad_acpi
     patterns: conservation_mode
     recurse: true
+    follow: true  # device dirs under the driver are symlinks
+    depth: 2
     file_type: any
   register: base_conservation_files
 
