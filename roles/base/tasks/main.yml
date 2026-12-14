@@ -28,6 +28,12 @@
     default: deny
     direction: incoming
 
+- name: Create logind drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/logind.conf.d
+    state: directory
+    mode: "0755"
+
 - name: Keep running with the lid closed
   ansible.builtin.copy:
     src: logind-lid.conf
