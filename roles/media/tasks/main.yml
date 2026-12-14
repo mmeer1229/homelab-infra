@@ -7,12 +7,14 @@
     suites: "{{ ansible_facts['distribution_release'] }}"
     components: stable
     signed_by: https://download.docker.com/linux/ubuntu/gpg
+  register: media_docker_repo
 
 - name: Install Docker and the compose plugin
   ansible.builtin.apt:
     name: [docker-ce, docker-ce-cli, containerd.io, docker-compose-plugin]
     update_cache: true
-    cache_valid_time: 3600
+    # A just-added repo needs a fresh package list.
+    cache_valid_time: "{{ 0 if media_docker_repo is changed else 3600 }}"
 
 - name: Create media service user
   ansible.builtin.user:
