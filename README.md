@@ -1,0 +1,33 @@
+# homelab-infra
+
+[![lint](https://github.com/mmeer1229/homelab-infra/actions/workflows/lint.yml/badge.svg)](https://github.com/mmeer1229/homelab-infra/actions/workflows/lint.yml)
+
+Configuration for my homelab: a Lenovo Yoga laptop running Ubuntu Server 26.04 LTS, managed with Ansible.
+
+## How it deploys (pull-based GitOps)
+The host configures itself. A systemd timer runs `ansible-pull` every 30 minutes: it fetches `main` from this repo and applies `local.yml`.
+- Nothing pushes into the host and no ports are opened to the internet
+- No self-hosted CI runner, so pull requests from forks can never run code on the host
+- CI on GitHub-hosted runners lints every push and pull request with `ansible-lint`
+
+## What it sets up
+`roles/base`:
+- SSH: key-only login, no root
+- UFW: default deny incoming, SSH allowed only from the home network
+- Laptop as a server: lid close ignored, Wi-Fi power saving off, battery capped at ~60% (Lenovo conservation mode)
+- The ansible-pull timer itself
+
+Coming next: Docker, Jellyfin and the media stack; later k3s with Flux/Argo CD.
+
+## Bootstrap a fresh host
+After a base Ubuntu Server install with SSH:
+```sh
+curl -fsSL https://raw.githubusercontent.com/mmeer1229/homelab-infra/main/bootstrap.sh | sudo sh
+```
+
+## Operate
+```sh
+systemctl list-timers ansible-pull.timer   # next run
+journalctl -u ansible-pull -n 50           # last run's output
+sudo systemctl start ansible-pull          # apply now
+```

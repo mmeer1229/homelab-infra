@@ -1,0 +1,4 @@
+---
+# Ubuntu's `ansible` package already ships these; CI lint needs them installed.
+collections:
+  - name: community.general

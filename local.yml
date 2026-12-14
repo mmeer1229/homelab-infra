@@ -1,0 +1,8 @@
+---
+# Entry point for ansible-pull, which runs this on the homelab host itself.
+- name: Configure homelab
+  hosts: localhost
+  connection: local
+  become: true
+  roles:
+    - base

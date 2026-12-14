@@ -1,0 +1,8 @@
+[Unit]
+Description=Apply homelab-infra from GitHub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ansible-pull -U {{ base_repo_url }} -C main -d /var/lib/ansible-pull local.yml
