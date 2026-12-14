@@ -1,7 +1,7 @@
 ---
 - name: Install base packages
   ansible.builtin.apt:
-    name: [git, ufw]
+    name: [git, openssh-server, ufw]
     update_cache: true
     cache_valid_time: 3600
 
@@ -47,12 +47,21 @@
     dest: /etc/modprobe.d/iwlmvm-power.conf
     mode: "0644"
 
+- name: Find Lenovo conservation mode switch
+  ansible.builtin.find:
+    paths: /sys/bus/platform/drivers/ideapad_acpi
+    patterns: conservation_mode
+    recurse: true
+    file_type: any
+  register: base_conservation_files
+
 - name: Cap battery charge at ~60% (Lenovo conservation mode, stored in firmware)
   ansible.builtin.shell: |
-    f=$(ls /sys/bus/platform/drivers/ideapad_acpi/*/conservation_mode)
+    f={{ base_conservation_files.files[0].path | quote }}
     if [ "$(cat "$f")" = 1 ]; then echo unchanged; else echo 1 > "$f"; fi
   register: base_conservation
   changed_when: base_conservation.stdout != 'unchanged'
+  when: base_conservation_files.matched > 0  # absent on non-Lenovo hosts such as the CI VM
 
 - name: Install ansible-pull service and timer
   ansible.builtin.template:
