@@ -8,7 +8,8 @@ Configuration for my homelab: a Lenovo Yoga laptop running Ubuntu Server 26.04 L
 The host configures itself. A systemd timer runs `ansible-pull` every 30 minutes: it fetches `main` from this repo and applies `local.yml`.
 - Nothing pushes into the host and no ports are opened to the internet
 - No self-hosted CI runner, so pull requests from forks can never run code on the host
-- CI on GitHub-hosted runners lints every push and pull request with `ansible-lint`
+- CI on GitHub-hosted runners: `ansible-lint`, plus applying the playbook to a fresh Ubuntu VM twice (must succeed, then change nothing)
+- `main` is protected: changes land by pull request only after both checks pass. A bad change that still gets through is undone by reverting it, because the host pulls; the pull is outbound, so it works even if the change locked out SSH
 
 ## What it sets up
 `roles/base`:

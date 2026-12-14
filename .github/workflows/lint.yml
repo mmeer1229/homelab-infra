@@ -1,10 +1,13 @@
 ---
-name: lint
-on: [push, pull_request]
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
-  ansible-lint:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,3 +16,16 @@ jobs:
           python-version: "3.12"
       - run: pip install ansible-lint
       - run: ansible-lint
+
+  # Apply the playbook to a fresh Ubuntu VM: the first run must succeed, the second must change nothing.
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install --include-deps ansible
+      - name: First run
+        run: ansible-playbook local.yml
+      - name: Second run changes nothing
+        run: |
+          ansible-playbook local.yml | tee run2.log
+          grep -qE 'changed=0 .*failed=0' run2.log
