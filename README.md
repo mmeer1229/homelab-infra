@@ -18,7 +18,12 @@ The host configures itself. A systemd timer runs `ansible-pull` every 30 minutes
 - Laptop as a server: lid close ignored, Wi-Fi power saving off, battery capped at ~60% (Lenovo conservation mode)
 - The ansible-pull timer itself
 
-Coming next: Docker, Jellyfin and the media stack; later k3s with Flux/Argo CD.
+`roles/media`:
+- Docker from Docker's apt repo, run through a Compose project at `/opt/media`
+- Jellyfin on port 8096 (home network only, no port forwards), with Intel GPU transcoding when there is a GPU
+- TRaSH Guides layout under `/srv/data` (`media/` and `downloads/` on one filesystem so hardlinks work), app config under `/srv/appdata`
+
+Coming next: Seerr, Prowlarr, Sonarr, Radarr and NZBGet behind a VPN; later k3s with Flux/Argo CD.
 
 ## Bootstrap a fresh host
 After a base Ubuntu Server install with SSH:

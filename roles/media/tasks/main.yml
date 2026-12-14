@@ -1,0 +1,60 @@
+---
+- name: Add Docker apt repository
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/ubuntu
+    suites: "{{ ansible_facts['distribution_release'] }}"
+    components: stable
+    signed_by: https://download.docker.com/linux/ubuntu/gpg
+
+- name: Install Docker and the compose plugin
+  ansible.builtin.apt:
+    name: [docker-ce, docker-ce-cli, containerd.io, docker-compose-plugin]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create media service user
+  ansible.builtin.user:
+    name: media
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+  register: media_user
+
+- name: Create data and app config directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: media
+    group: media
+    mode: "0755"
+  loop:
+    - "{{ media_data_dir }}/media/movies"
+    - "{{ media_data_dir }}/media/tv"
+    - "{{ media_data_dir }}/downloads"
+    - "{{ media_appdata_dir }}/jellyfin/config"
+    - "{{ media_appdata_dir }}/jellyfin/cache"
+    - "{{ media_compose_dir }}"
+
+- name: Check for an Intel GPU (hardware transcoding)
+  ansible.builtin.stat:
+    path: /dev/dri/renderD128
+  register: media_gpu
+
+- name: Get render group id
+  ansible.builtin.getent:
+    database: group
+    key: render
+  when: media_gpu.stat.exists
+
+- name: Write compose file
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ media_compose_dir }}/compose.yml"
+    mode: "0644"
+
+- name: Start media stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ media_compose_dir }}"
+    remove_orphans: true

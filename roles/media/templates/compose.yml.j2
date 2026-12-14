@@ -1,0 +1,19 @@
+# Managed by Ansible (roles/media in homelab-infra); local edits are overwritten.
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:10.11.11
+    user: "{{ media_user.uid }}:{{ media_user.group }}"
+    restart: unless-stopped
+    ports:
+      # LAN clients (TVs, phones) need this. Docker bypasses UFW, so it's reachable by anything on the home network.
+      - "8096:8096"
+    volumes:
+      - {{ media_appdata_dir }}/jellyfin/config:/config
+      - {{ media_appdata_dir }}/jellyfin/cache:/cache
+      - {{ media_data_dir }}/media:/data/media:ro
+{% if media_gpu.stat.exists %}
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "{{ ansible_facts.getent_group.render[1] }}"
+{% endif %}
