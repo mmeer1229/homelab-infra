@@ -56,6 +56,13 @@
     dest: "{{ media_compose_dir }}/compose.yml"
     mode: "0644"
 
+- name: Write VPN settings (holds the WireGuard key)
+  ansible.builtin.template:
+    src: gluetun.env.j2
+    dest: "{{ media_compose_dir }}/gluetun.env"
+    mode: "0600"
+  no_log: true
+
 - name: Start media stack
   community.docker.docker_compose_v2:
     project_src: "{{ media_compose_dir }}"

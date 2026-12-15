@@ -65,6 +65,12 @@
   changed_when: base_conservation.stdout != 'unchanged'
   when: base_conservation_files.matched > 0  # absent on non-Lenovo hosts such as the CI VM
 
+- name: Install vault-encrypt helper (encrypts secrets for this repo)
+  ansible.builtin.copy:
+    src: vault-encrypt
+    dest: /usr/local/sbin/vault-encrypt
+    mode: "0755"
+
 - name: Install ansible-pull service and timer
   ansible.builtin.template:
     src: "{{ item }}.j2"

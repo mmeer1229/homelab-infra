@@ -1,0 +1,6 @@
+#!/bin/bash
+# Encrypt one secret for the public homelab-infra repo. Usage: sudo vault-encrypt <var_name>
+set -eu
+[ $# -eq 1 ] || { echo "usage: sudo vault-encrypt <var_name>" >&2; exit 1; }
+read -rsp "Value for $1 (hidden): " v; echo >&2
+printf %s "$v" | ansible-vault encrypt_string --vault-password-file /root/.vault-pass --stdin-name "$1"

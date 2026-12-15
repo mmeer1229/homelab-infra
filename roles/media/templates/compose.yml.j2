@@ -17,3 +17,12 @@ services:
     group_add:
       - "{{ ansible_facts.getent_group.render[1] }}"
 {% endif %}
+
+  # VPN for the download client. Apps joined with network_mode "service:gluetun" have no network if the tunnel is down.
+  gluetun:
+    image: qmcgaw/gluetun:v3.41.3
+    restart: unless-stopped
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    env_file: gluetun.env

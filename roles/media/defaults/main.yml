@@ -3,3 +3,6 @@
 media_data_dir: /srv/data
 media_appdata_dir: /srv/appdata
 media_compose_dir: /opt/media
+media_vpn_addresses: 10.73.3.197/32  # Mullvad WireGuard Address (IPv4 only); not secret
+media_vpn_city: Kansas City MO      # gluetun's name: docker run --rm qmcgaw/gluetun format-servers -mullvad
+# media_wireguard_private_key comes from vars/secrets.yml (vaulted)

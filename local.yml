@@ -4,6 +4,8 @@
   hosts: localhost
   connection: local
   become: true
+  vars_files:
+    - vars/secrets.yml
   roles:
     - base
     - media
