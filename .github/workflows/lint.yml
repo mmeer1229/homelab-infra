@@ -24,7 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: pipx install --include-deps ansible
       # The real key is vaulted and the vault password only exists on the homelab; use a throwaway key here.
-      - run: echo "media_wireguard_private_key: $(head -c32 /dev/urandom | base64)" > ci-vars.yml
+      - run: |
+          echo "media_wireguard_private_key: $(head -c32 /dev/urandom | base64)" > ci-vars.yml
       - name: First run
         run: ansible-playbook local.yml -e @ci-vars.yml
       - name: Second run changes nothing
