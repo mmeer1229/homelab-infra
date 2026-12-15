@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Connect Prowlarr, Sonarr and Radarr to each other and to NZBGet through their APIs.
 
-Settings arrive as JSON on stdin (they include secrets). Prints "changed" if anything was added.
+Settings come from the JSON file named as the first argument (it holds secrets). Prints "changed" if anything was added.
 shortcut: only adds what is missing and never updates existing entries, so a changed password
 must be edited in the app's UI (or the entry deleted so the next run re-adds it).
 """
 import json, re, sys, time, urllib.error, urllib.request
 
-cfg = json.load(sys.stdin)
+cfg = json.load(open(sys.argv[1]))
 changed = False
 
 
@@ -38,7 +38,8 @@ def call(app, port, ver, method, path, body=None):
         except urllib.error.HTTPError as e:
             if e.code >= 500 or e.code == 401:  # still starting up
                 raise OSError(e.code)
-            sys.exit(f'{app} {method} {path}: {e.code} {e.read().decode()[:500]}')
+            body = re.sub(r'"attemptedValue":\s*"[^"]*"', '"attemptedValue": "***"', e.read().decode())  # may echo a secret
+            sys.exit(f'{app} {method} {path}: {e.code} {body[:800]}')
     return wait(go)
 
 

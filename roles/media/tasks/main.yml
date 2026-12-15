@@ -112,10 +112,20 @@
     dest: /usr/local/lib/arr-wire.py
     mode: "0755"
 
+- name: Write arr wiring settings (holds secrets)
+  ansible.builtin.copy:
+    content: "{{ settings | to_json }}"
+    dest: "{{ media_compose_dir }}/arr-wire.json"
+    mode: "0600"
+  vars:
+    settings:
+      appdata: "{{ media_appdata_dir }}"
+      nzbget_password: "{{ nzbget_password }}"
+      indexer_name: "{{ indexer_name }}"
+      indexer_api_key: "{{ indexer_api_key }}"
+  no_log: true
+
 - name: Connect Prowlarr, Sonarr, Radarr and NZBGet
-  ansible.builtin.command:
-    cmd: python3 /usr/local/lib/arr-wire.py
-    stdin: "{{ {'appdata': media_appdata_dir, 'nzbget_password': nzbget_password, 'indexer_name': indexer_name, 'indexer_api_key': indexer_api_key} | to_json }}"
+  ansible.builtin.command: python3 /usr/local/lib/arr-wire.py {{ media_compose_dir }}/arr-wire.json
   register: media_arr_wire
   changed_when: "'changed' in media_arr_wire.stdout"
-  no_log: true
