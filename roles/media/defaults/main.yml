@@ -3,4 +3,5 @@
 media_data_dir: /srv/data
 media_appdata_dir: /srv/appdata
 media_compose_dir: /opt/media
+media_min_free_mb: 20480  # downloads pause / imports stop below this; media shares the OS disk
 # Provider settings and credentials (vpn_*, usenet_*, indexer_*, nzbget_password) are in vars/secrets.yml, fully vaulted.

@@ -35,6 +35,8 @@
     - "{{ media_data_dir }}/media/movies"
     - "{{ media_data_dir }}/media/tv"
     - "{{ media_data_dir }}/downloads"
+    - "{{ media_data_dir }}/downloads/completed/movies"  # NZBGet makes these on first download; Radarr/Sonarr warn until then
+    - "{{ media_data_dir }}/downloads/completed/tv"
     - "{{ media_appdata_dir }}/jellyfin/config"
     - "{{ media_appdata_dir }}/jellyfin/cache"
     - "{{ media_appdata_dir }}/nzbget"
@@ -88,6 +90,7 @@
   vars:
     options:
       MainDir: /data/downloads
+      DiskSpace: "{{ media_min_free_mb }}"
       ControlPassword: "{{ nzbget_password }}"
       Server1.Active: "yes"
       Server1.Name: usenet
@@ -120,6 +123,7 @@
   vars:
     settings:
       appdata: "{{ media_appdata_dir }}"
+      min_free_mb: "{{ media_min_free_mb }}"
       nzbget_password: "{{ nzbget_password }}"
       indexer_name: "{{ indexer_name }}"
       indexer_api_key: "{{ indexer_api_key }}"
