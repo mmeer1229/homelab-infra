@@ -38,8 +38,8 @@ def call(app, port, ver, method, path, body=None):
         except urllib.error.HTTPError as e:
             if e.code >= 500 or e.code == 401:  # still starting up
                 raise OSError(e.code)
-            body = re.sub(r'"attemptedValue":\s*"[^"]*"', '"attemptedValue": "***"', e.read().decode())  # may echo a secret
-            sys.exit(f'{app} {method} {path}: {e.code} {body[:800]}')
+            err = re.sub(r'"attemptedValue":\s*"[^"]*"', '"attemptedValue": "***"', e.read().decode())  # may echo a secret
+            sys.exit(f'{app} {method} {path}: {e.code} {err[:800]}')
     return wait(go)
 
 
