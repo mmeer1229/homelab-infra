@@ -73,8 +73,9 @@ for app, port, folder, category in (('sonarr', 8989, '/data/media/tv', 'tv'), ('
         'host': 'gluetun', 'port': 6789, 'username': 'nzbget', 'password': cfg['nzbget_password'],
         'tvCategory': c, 'movieCategory': c}))
 
-ensure('prowlarr', 9696, 'v1', 'indexer', cfg['indexer_name'], lambda s: set_fields(
-    {**pick(s, name=cfg['indexer_name']), 'appProfileId': 1}, {'apiKey': cfg['indexer_api_key']}))
+if cfg['indexer_name']:  # empty in CI: Prowlarr checks the key with the indexer even with forceSave
+    ensure('prowlarr', 9696, 'v1', 'indexer', cfg['indexer_name'], lambda s: set_fields(
+        {**pick(s, name=cfg['indexer_name']), 'appProfileId': 1}, {'apiKey': cfg['indexer_api_key']}))
 
 for app, port in (('sonarr', 8989), ('radarr', 7878)):
     ensure('prowlarr', 9696, 'v1', 'applications', app.capitalize(), lambda s, a=app, p=port: set_fields(
