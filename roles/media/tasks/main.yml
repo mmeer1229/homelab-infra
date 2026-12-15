@@ -37,6 +37,7 @@
     - "{{ media_data_dir }}/downloads"
     - "{{ media_appdata_dir }}/jellyfin/config"
     - "{{ media_appdata_dir }}/jellyfin/cache"
+    - "{{ media_appdata_dir }}/nzbget"
     - "{{ media_compose_dir }}"
 
 - name: Check for an Intel GPU (hardware transcoding)
@@ -67,3 +68,31 @@
   community.docker.docker_compose_v2:
     project_src: "{{ media_compose_dir }}"
     remove_orphans: true
+
+- name: Wait for NZBGet to write its default config
+  ansible.builtin.wait_for:
+    path: "{{ media_appdata_dir }}/nzbget/nzbget.conf"
+    timeout: 120
+
+- name: Configure NZBGet (download paths, web password, Usenet server)
+  ansible.builtin.lineinfile:
+    path: "{{ media_appdata_dir }}/nzbget/nzbget.conf"
+    regexp: "^#?{{ item.key | regex_escape }}="
+    line: "{{ item.key }}={{ item.value }}"
+    mode: "0600"
+  loop: "{{ options | dict2items }}"
+  vars:
+    options:
+      MainDir: /data/downloads
+      ControlPassword: "{{ nzbget_password }}"
+      Server1.Active: "yes"
+      Server1.Name: usenet
+      Server1.Level: 0
+      Server1.Host: "{{ usenet_host }}"
+      Server1.Port: "{{ usenet_port }}"
+      Server1.Encryption: "yes"
+      Server1.Username: "{{ usenet_username }}"
+      Server1.Password: "{{ usenet_password }}"
+      Server1.Connections: "{{ usenet_connections }}"
+  no_log: true
+  notify: Restart NZBGet

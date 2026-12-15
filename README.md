@@ -23,12 +23,13 @@ The host configures itself. A systemd timer runs `ansible-pull` every 30 minutes
 - Docker from Docker's apt repo, run through a Compose project at `/opt/media`
 - Jellyfin on port 8096 (home network only, no port forwards), with Intel GPU transcoding when there is a GPU
 - TRaSH Guides layout under `/srv/data` (`media/` and `downloads/` on one filesystem so hardlinks work), app config under `/srv/appdata`
-- gluetun: a Mullvad WireGuard tunnel for the download client, which will run inside it so it has no network if the tunnel drops
+- gluetun: a WireGuard VPN tunnel for the download client
+- NZBGet inside gluetun's network, so it has no network if the tunnel drops; web UI on port 6789
 
 ## Secrets
-The repo is public, so secrets live in `vars/secrets.yml` encrypted with ansible-vault. The vault password exists only on the homelab (`/root/.vault-pass`), so the encrypted values are useless to anyone else. To add one, run `sudo vault-encrypt <var_name>` on the homelab and paste the output into `vars/secrets.yml`. CI can't decrypt them, so it substitutes throwaway values.
+The repo is public, so `vars/secrets.yml` is a fully encrypted ansible-vault file: credentials and also which providers are used. The vault password exists only on the homelab (`/root/.vault-pass`), so the file is useless to anyone else. `sudo vault-encrypt <var_name>` on the homelab encrypts a new value for adding to it without it ever showing on screen. CI can't decrypt it, so it swaps in throwaway values.
 
-Coming next: NZBGet inside gluetun, then Seerr, Prowlarr, Sonarr and Radarr; later k3s with Flux/Argo CD.
+Coming next: Prowlarr, Sonarr, Radarr and Seerr; later k3s with Flux/Argo CD.
 
 ## Bootstrap a fresh host
 After a base Ubuntu Server install with SSH:
