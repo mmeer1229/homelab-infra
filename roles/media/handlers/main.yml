@@ -1,0 +1,6 @@
+---
+- name: Restart NZBGet
+  community.docker.docker_compose_v2:
+    project_src: "{{ media_compose_dir }}"
+    services: [nzbget]
+    state: restarted

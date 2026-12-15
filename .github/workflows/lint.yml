@@ -23,12 +23,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pipx install --include-deps ansible
-      # The real key is vaulted and the vault password only exists on the homelab; use a throwaway key here.
-      - run: |
-          echo "media_wireguard_private_key: $(head -c32 /dev/urandom | base64)" > ci-vars.yml
+      # The real secrets are vaulted and the vault password only exists on the homelab; use throwaway values here.
+      - name: Fake secrets
+        run: |
+          cat > vars/secrets.yml <<EOF
+          vpn_provider: protonvpn
+          vpn_city: ""
+          vpn_addresses: 10.64.0.2/32
+          vpn_wireguard_private_key: $(head -c32 /dev/urandom | base64)
+          usenet_host: news.example.invalid
+          usenet_port: 563
+          usenet_connections: 1
+          usenet_username: ci
+          usenet_password: ci
+          indexer_name: ci
+          indexer_api_key: ci
+          nzbget_password: ci
+          EOF
       - name: First run
-        run: ansible-playbook local.yml -e @ci-vars.yml
+        run: ansible-playbook local.yml
       - name: Second run changes nothing
         run: |
-          ansible-playbook local.yml -e @ci-vars.yml | tee run2.log
+          ansible-playbook local.yml | tee run2.log
           grep -qE 'changed=0 .*failed=0' run2.log

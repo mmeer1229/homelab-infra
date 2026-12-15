@@ -23,6 +23,19 @@ services:
     image: qmcgaw/gluetun:v3.41.3
     restart: unless-stopped
     cap_add: [NET_ADMIN]
+    ports:
+      - "6789:6789"  # NZBGet web UI (it shares gluetun's network)
     devices:
       - /dev/net/tun:/dev/net/tun
     env_file: gluetun.env
+
+  nzbget:
+    image: nzbgetcom/nzbget:v26.3
+    restart: unless-stopped
+    network_mode: service:gluetun  # kill switch: no tunnel, no network
+    environment:
+      PUID: "{{ media_user.uid }}"
+      PGID: "{{ media_user.group }}"
+    volumes:
+      - {{ media_appdata_dir }}/nzbget:/config
+      - {{ media_data_dir }}/downloads:/data/downloads
