@@ -15,6 +15,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install ansible-lint
+      - run: echo '{}' > vars/secrets.yml  # vaulted; lint can't decrypt it
       - run: ansible-lint
 
   # Apply the playbook to a fresh Ubuntu VM: the first run must succeed, the second must change nothing.
