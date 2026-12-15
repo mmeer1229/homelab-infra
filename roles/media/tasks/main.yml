@@ -98,6 +98,8 @@
       Server1.Username: "{{ usenet_username }}"
       Server1.Password: "{{ usenet_password }}"
       Server1.Connections: "{{ usenet_connections }}"
+      Category1.Name: movies  # names Radarr and Sonarr send
+      Category2.Name: tv
   no_log: true
   notify: Restart NZBGet
 
