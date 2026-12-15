@@ -37,7 +37,7 @@ jobs:
           usenet_connections: 1
           usenet_username: ci
           usenet_password: ci
-          indexer_name: Generic Newznab
+          indexer_name: altHUB  # any preset with a base URL; fake key
           indexer_api_key: ci
           nzbget_password: ci
           EOF
