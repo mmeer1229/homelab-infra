@@ -103,6 +103,9 @@
   no_log: true
   notify: Restart NZBGet
 
+- name: Apply NZBGet config before the apps check it
+  ansible.builtin.meta: flush_handlers
+
 - name: Install arr wiring script
   ansible.builtin.copy:
     src: arr-wire.py
