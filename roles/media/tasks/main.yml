@@ -100,3 +100,17 @@
       Server1.Connections: "{{ usenet_connections }}"
   no_log: true
   notify: Restart NZBGet
+
+- name: Install arr wiring script
+  ansible.builtin.copy:
+    src: arr-wire.py
+    dest: /usr/local/lib/arr-wire.py
+    mode: "0755"
+
+- name: Connect Prowlarr, Sonarr, Radarr and NZBGet
+  ansible.builtin.command:
+    cmd: python3 /usr/local/lib/arr-wire.py
+    stdin: "{{ {'appdata': media_appdata_dir, 'nzbget_password': nzbget_password, 'indexer_name': indexer_name, 'indexer_api_key': indexer_api_key} | to_json }}"
+  register: media_arr_wire
+  changed_when: "'changed' in media_arr_wire.stdout"
+  no_log: true
