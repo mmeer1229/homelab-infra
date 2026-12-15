@@ -37,7 +37,7 @@ jobs:
           usenet_connections: 1
           usenet_username: ci
           usenet_password: ci
-          indexer_name: ci
+          indexer_name: ""  # skips adding the indexer: it needs a real key
           indexer_api_key: ci
           nzbget_password: ci
           EOF

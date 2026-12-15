@@ -25,11 +25,13 @@ The host configures itself. A systemd timer runs `ansible-pull` every 30 minutes
 - TRaSH Guides layout under `/srv/data` (`media/` and `downloads/` on one filesystem so hardlinks work), app config under `/srv/appdata`
 - gluetun: a WireGuard VPN tunnel for the download client
 - NZBGet inside gluetun's network, so it has no network if the tunnel drops; web UI on port 6789
+- Prowlarr (9696), Sonarr (8989), Radarr (7878): `arr-wire.py` connects them through their APIs (indexer in Prowlarr, synced to Sonarr and Radarr; NZBGet as their download client; root folders)
+- Seerr (5055) for requests, signing in with Jellyfin accounts
 
 ## Secrets
 The repo is public, so `vars/secrets.yml` is a fully encrypted ansible-vault file: credentials and also which providers are used. The vault password exists only on the homelab (`/root/.vault-pass`), so the file is useless to anyone else. `sudo vault-encrypt <var_name>` on the homelab encrypts a new value for adding to it without it ever showing on screen. CI can't decrypt it, so it swaps in throwaway values.
 
-Coming next: Prowlarr, Sonarr, Radarr and Seerr; later k3s with Flux/Argo CD.
+Coming next: k3s with Flux/Argo CD; later k3s with Flux/Argo CD.
 
 ## Bootstrap a fresh host
 After a base Ubuntu Server install with SSH:

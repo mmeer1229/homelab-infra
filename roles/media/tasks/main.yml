@@ -38,6 +38,10 @@
     - "{{ media_appdata_dir }}/jellyfin/config"
     - "{{ media_appdata_dir }}/jellyfin/cache"
     - "{{ media_appdata_dir }}/nzbget"
+    - "{{ media_appdata_dir }}/prowlarr"
+    - "{{ media_appdata_dir }}/sonarr"
+    - "{{ media_appdata_dir }}/radarr"
+    - "{{ media_appdata_dir }}/seerr"
     - "{{ media_compose_dir }}"
 
 - name: Check for an Intel GPU (hardware transcoding)
@@ -94,5 +98,34 @@
       Server1.Username: "{{ usenet_username }}"
       Server1.Password: "{{ usenet_password }}"
       Server1.Connections: "{{ usenet_connections }}"
+      Category1.Name: movies  # names Radarr and Sonarr send
+      Category2.Name: tv
   no_log: true
   notify: Restart NZBGet
+
+- name: Apply NZBGet config before the apps check it
+  ansible.builtin.meta: flush_handlers
+
+- name: Install arr wiring script
+  ansible.builtin.copy:
+    src: arr-wire.py
+    dest: /usr/local/lib/arr-wire.py
+    mode: "0755"
+
+- name: Write arr wiring settings (holds secrets)
+  ansible.builtin.copy:
+    content: "{{ settings | to_json }}"
+    dest: "{{ media_compose_dir }}/arr-wire.json"
+    mode: "0600"
+  vars:
+    settings:
+      appdata: "{{ media_appdata_dir }}"
+      nzbget_password: "{{ nzbget_password }}"
+      indexer_name: "{{ indexer_name }}"
+      indexer_api_key: "{{ indexer_api_key }}"
+  no_log: true
+
+- name: Connect Prowlarr, Sonarr, Radarr and NZBGet
+  ansible.builtin.command: python3 /usr/local/lib/arr-wire.py {{ media_compose_dir }}/arr-wire.json
+  register: media_arr_wire
+  changed_when: "'changed' in media_arr_wire.stdout"
