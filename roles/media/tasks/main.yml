@@ -38,6 +38,7 @@
     - "{{ media_data_dir }}/downloads/completed/movies"  # NZBGet makes these on first download; Radarr/Sonarr warn until then
     - "{{ media_data_dir }}/downloads/completed/tv"
     - "{{ media_appdata_dir }}/jellyfin/config"
+    - "{{ media_appdata_dir }}/jellyfin/config/config"  # the image's JELLYFIN_CONFIG_DIR, where branding.xml lives
     - "{{ media_appdata_dir }}/jellyfin/cache"
     - "{{ media_appdata_dir }}/nzbget"
     - "{{ media_appdata_dir }}/prowlarr"
@@ -70,6 +71,21 @@
     mode: "0600"
   no_log: true
 
+# Ansible owns branding.xml: CSS, login disclaimer and splash edits made in the dashboard get overwritten.
+- name: Write Jellyfin theme
+  ansible.builtin.copy:
+    content: |
+      <?xml version="1.0" encoding="utf-8"?>
+      <BrandingOptions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+        <CustomCss>{{ lookup('ansible.builtin.file', 'jellyfin.css') | e }}</CustomCss>
+        <SplashscreenEnabled>false</SplashscreenEnabled>
+      </BrandingOptions>
+    dest: "{{ media_appdata_dir }}/jellyfin/config/config/branding.xml"
+    owner: media
+    group: media
+    mode: "0644"
+  notify: Restart Jellyfin
+
 - name: Start media stack
   community.docker.docker_compose_v2:
     project_src: "{{ media_compose_dir }}"
@@ -90,6 +106,7 @@
   vars:
     options:
       MainDir: /data/downloads
+      DiskSpace: "{{ media_min_free_mb }}"
       ControlPassword: "{{ nzbget_password }}"
       Server1.Active: "yes"
       Server1.Name: usenet
@@ -122,6 +139,7 @@
   vars:
     settings:
       appdata: "{{ media_appdata_dir }}"
+      min_free_mb: "{{ media_min_free_mb }}"
       nzbget_password: "{{ nzbget_password }}"
       indexer_name: "{{ indexer_name }}"
       indexer_api_key: "{{ indexer_api_key }}"

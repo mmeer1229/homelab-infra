@@ -69,6 +69,10 @@ for app, port, folder, category in (('sonarr', 8989, '/data/media/tv', 'tv'), ('
     if not any(r['path'].rstrip('/') == folder for r in call(app, port, 'v3', 'GET', 'rootfolder')):
         call(app, port, 'v3', 'POST', 'rootfolder', {'path': folder})
         changed = True
+    mm = call(app, port, 'v3', 'GET', 'config/mediamanagement')
+    if mm['minimumFreeSpaceWhenImporting'] != int(cfg['min_free_mb']):
+        call(app, port, 'v3', 'PUT', 'config/mediamanagement', {**mm, 'minimumFreeSpaceWhenImporting': int(cfg['min_free_mb'])})
+        changed = True
     ensure(app, port, 'v3', 'downloadclient', 'nzbget', lambda s, c=category: set_fields(pick(s, implementation='Nzbget'), {
         'host': 'gluetun', 'port': 6789, 'username': 'nzbget', 'password': cfg['nzbget_password'],
         'tvCategory': c, 'movieCategory': c}))
