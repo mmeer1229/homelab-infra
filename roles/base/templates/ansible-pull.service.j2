@@ -5,4 +5,4 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/ansible-pull -U {{ base_repo_url }} -C main -d /var/lib/ansible-pull local.yml
+ExecStart=/usr/bin/ansible-pull -U {{ base_repo_url }} -C main --vault-password-file /root/.vault-pass -d /var/lib/ansible-pull local.yml

@@ -17,13 +17,18 @@ The host configures itself. A systemd timer runs `ansible-pull` every 30 minutes
 - UFW: default deny incoming, SSH allowed only from the home network
 - Laptop as a server: lid close ignored, Wi-Fi power saving off, battery capped at ~60% (Lenovo conservation mode)
 - The ansible-pull timer itself
+- `vault-encrypt`, a helper that encrypts a secret for this repo
 
 `roles/media`:
 - Docker from Docker's apt repo, run through a Compose project at `/opt/media`
 - Jellyfin on port 8096 (home network only, no port forwards), with Intel GPU transcoding when there is a GPU
 - TRaSH Guides layout under `/srv/data` (`media/` and `downloads/` on one filesystem so hardlinks work), app config under `/srv/appdata`
+- gluetun: a Mullvad WireGuard tunnel for the download client, which will run inside it so it has no network if the tunnel drops
 
-Coming next: Seerr, Prowlarr, Sonarr, Radarr and NZBGet behind a VPN; later k3s with Flux/Argo CD.
+## Secrets
+The repo is public, so secrets live in `vars/secrets.yml` encrypted with ansible-vault. The vault password exists only on the homelab (`/root/.vault-pass`), so the encrypted values are useless to anyone else. To add one, run `sudo vault-encrypt <var_name>` on the homelab and paste the output into `vars/secrets.yml`. CI can't decrypt them, so it substitutes throwaway values.
+
+Coming next: NZBGet inside gluetun, then Seerr, Prowlarr, Sonarr and Radarr; later k3s with Flux/Argo CD.
 
 ## Bootstrap a fresh host
 After a base Ubuntu Server install with SSH:
