@@ -127,9 +127,11 @@
       nzbget_password: "{{ nzbget_password }}"
       indexer_name: "{{ indexer_name }}"
       indexer_api_key: "{{ indexer_api_key }}"
+      jellyfin_user: "{{ jellyfin_admin_user }}"
+      jellyfin_password: "{{ jellyfin_admin_password }}"
   no_log: true
 
-- name: Connect Prowlarr, Sonarr, Radarr and NZBGet
+- name: Connect Prowlarr, Sonarr, Radarr, NZBGet and Jellyfin
   ansible.builtin.command: python3 /usr/local/lib/arr-wire.py {{ media_compose_dir }}/arr-wire.json
   register: media_arr_wire
   changed_when: "'changed' in media_arr_wire.stdout"

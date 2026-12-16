@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Connect Prowlarr, Sonarr and Radarr to each other and to NZBGet through their APIs.
+"""Connect Prowlarr, Sonarr and Radarr to each other, to NZBGet and to Jellyfin through their APIs.
 
 Settings come from the JSON file named as the first argument (it holds secrets). Prints "changed" if anything was added.
 shortcut: only adds what is missing and never updates existing entries (except Prowlarr's app links,
 which it repairs), so a changed password must be edited in the app's UI (or the entry deleted so the next run re-adds it).
 """
-import json, re, sys, time, urllib.error, urllib.request
+import json, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 cfg = json.load(open(sys.argv[1]))
 PROWLARR_URL = 'http://gluetun:9696'  # Prowlarr shares gluetun's network, so that's its name to other apps
@@ -27,24 +27,32 @@ def api_key(app):
     return wait(lambda: re.search(r'<ApiKey>([^<]+)', open(f"{cfg['appdata']}/{app}/config.xml").read()).group(1))
 
 
-def call(app, port, ver, method, path, body=None, fail_ok=False):
+def http(url, method, body, headers, fail_ok=False):
     """fail_ok: return None on a 4xx instead of exiting."""
     def go():
-        req = urllib.request.Request(
-            f'http://localhost:{port}/api/{ver}/{path}', method=method,
-            data=json.dumps(body).encode() if body is not None else None,
-            headers={'X-Api-Key': api_key(app), 'Content-Type': 'application/json'})
+        req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body is not None else None,
+                                     headers={**headers, 'Content-Type': 'application/json'})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
-                return json.load(r)
+                data = r.read()
+                return json.loads(data) if data else {}
         except urllib.error.HTTPError as e:
             if e.code >= 500 or e.code == 401:  # still starting up
                 raise OSError(e.code)
             if fail_ok:
                 return None
             err = re.sub(r'"attemptedValue":\s*"[^"]*"', '"attemptedValue": "***"', e.read().decode())  # may echo a secret
-            sys.exit(f'{app} {method} {path}: {e.code} {err[:800]}')
+            sys.exit(f'{method} {url.split("?")[0]}: {e.code} {err[:800]}')
     return wait(go)
+
+
+def call(app, port, ver, method, path, body=None, fail_ok=False):
+    return http(f'http://localhost:{port}/api/{ver}/{path}', method, body, {'X-Api-Key': api_key(app)}, fail_ok)
+
+
+def jf(method, path, body=None, token=None):
+    auth = 'MediaBrowser Client="arr-wire", Device="homelab", DeviceId="arr-wire", Version="1"'
+    return http(f'http://localhost:8096{path}', method, body, {'Authorization': auth + (f', Token="{token}"' if token else '')})
 
 
 def set_fields(item, values):
@@ -69,6 +77,38 @@ def ensure(app, port, ver, kind, name, build):
     changed = True
 
 
+# Jellyfin: admin (fresh installs only), an API key for Sonarr/Radarr, and libraries that watch their folders.
+if not jf('GET', '/System/Info/Public')['StartupWizardCompleted']:
+    jf('POST', '/Startup/Configuration', {'UICulture': 'en-US', 'MetadataCountryCode': 'US', 'PreferredMetadataLanguage': 'en'})
+    jf('GET', '/Startup/User')  # creates the first user, which the next call names
+    jf('POST', '/Startup/User', {'Name': cfg['jellyfin_user'], 'Password': cfg['jellyfin_password']})
+    jf('POST', '/Startup/Complete')
+    changed = True
+token = jf('POST', '/Users/AuthenticateByName', {'Username': cfg['jellyfin_user'], 'Pw': cfg['jellyfin_password']})['AccessToken']
+if not any(k['AppName'] == 'arr-wire' for k in jf('GET', '/Auth/Keys', token=token)['Items']):
+    jf('POST', '/Auth/Keys?app=arr-wire', token=token)
+    changed = True
+jellyfin_key = next(k['AccessToken'] for k in jf('GET', '/Auth/Keys', token=token)['Items'] if k['AppName'] == 'arr-wire')
+libraries = jf('GET', '/Library/VirtualFolders', token=token)
+for name, kind, folder in (('Movies', 'movies', '/data/media/movies'), ('TV Shows', 'tvshows', '/data/media/tv')):
+    lib = next((l for l in libraries if l['Name'] == name), None)
+    if lib is None:
+        q = urllib.parse.urlencode({'name': name, 'collectionType': kind, 'paths': folder, 'refreshLibrary': 'false'})
+        jf('POST', f'/Library/VirtualFolders?{q}', {'LibraryOptions': {'EnableRealtimeMonitor': True}}, token)
+        changed = True
+    elif not lib['LibraryOptions'].get('EnableRealtimeMonitor'):
+        jf('POST', '/Library/VirtualFolders/LibraryOptions', {'Id': lib['ItemId'], 'LibraryOptions': {**lib['LibraryOptions'], 'EnableRealtimeMonitor': True}}, token)
+        changed = True
+
+QUIET_EVENTS = {'Grab', 'SeriesAdd', 'HealthIssue', 'HealthRestored', 'ApplicationUpdate'}  # nothing new on disk
+
+
+def jellyfin_link(s):
+    """Tell Jellyfin to rescan just the changed item on every import, upgrade, rename or delete."""
+    s.update({'on' + k[10:]: True for k, v in list(s.items()) if k.startswith('supportsOn') and v and k[10:] not in QUIET_EVENTS})
+    return set_fields(s, {'host': 'jellyfin', 'port': 8096, 'apiKey': jellyfin_key, 'updateLibrary': True, 'notify': False})
+
+
 for app, port, folder, category in (('sonarr', 8989, '/data/media/tv', 'tv'), ('radarr', 7878, '/data/media/movies', 'movies')):
     if not any(r['path'].rstrip('/') == folder for r in call(app, port, 'v3', 'GET', 'rootfolder')):
         call(app, port, 'v3', 'POST', 'rootfolder', {'path': folder})
@@ -80,6 +120,7 @@ for app, port, folder, category in (('sonarr', 8989, '/data/media/tv', 'tv'), ('
     ensure(app, port, 'v3', 'downloadclient', 'nzbget', lambda s, c=category: set_fields(pick(s, implementation='Nzbget'), {
         'host': 'gluetun', 'port': 6789, 'username': 'nzbget', 'password': cfg['nzbget_password'],
         'tvCategory': c, 'movieCategory': c}))
+    ensure(app, port, 'v3', 'notification', 'jellyfin', lambda s: jellyfin_link(pick(s, implementation='MediaBrowser')))
 
 if cfg['indexer_name']:  # empty in CI: Prowlarr checks the key with the indexer, and its app entries need
     # the tunnel's DNS to find Sonarr/Radarr; CI has no tunnel (and with no indexer they'd sync nothing anyway)

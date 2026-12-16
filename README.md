@@ -25,7 +25,7 @@ The host configures itself. A systemd timer runs `ansible-pull` every 30 minutes
 - TRaSH Guides layout under `/srv/data` (`media/` and `downloads/` on one filesystem so hardlinks work), app config under `/srv/appdata`
 - gluetun: a WireGuard VPN tunnel for the download client
 - NZBGet and Prowlarr inside gluetun's network, so they have no network if the tunnel drops; web UIs on ports 6789 and 9696
-- Prowlarr (9696), Sonarr (8989), Radarr (7878): `arr-wire.py` connects them through their APIs (indexer in Prowlarr, synced to Sonarr and Radarr; NZBGet as their download client; root folders)
+- Prowlarr (9696), Sonarr (8989), Radarr (7878): `arr-wire.py` connects them through their APIs (indexer in Prowlarr, synced to Sonarr and Radarr; NZBGet as their download client; root folders; Jellyfin libraries, and a Jellyfin connection so each import shows up right away)
 - Seerr (5055) for requests, signing in with Jellyfin accounts
 
 ## Secrets
