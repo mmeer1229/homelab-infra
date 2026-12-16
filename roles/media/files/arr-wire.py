@@ -78,20 +78,21 @@ for app, port, folder, category in (('sonarr', 8989, '/data/media/tv', 'tv'), ('
         'host': 'gluetun', 'port': 6789, 'username': 'nzbget', 'password': cfg['nzbget_password'],
         'tvCategory': c, 'movieCategory': c}))
 
-if cfg['indexer_name']:  # empty in CI: Prowlarr checks the key with the indexer even with forceSave
+if cfg['indexer_name']:  # empty in CI: Prowlarr checks the key with the indexer, and its app entries need
+    # the tunnel's DNS to find Sonarr/Radarr; CI has no tunnel (and with no indexer they'd sync nothing anyway)
     ensure('prowlarr', 9696, 'v1', 'indexer', cfg['indexer_name'], lambda s: set_fields(
         {**pick(s, name=cfg['indexer_name']), 'appProfileId': 1}, {'apiKey': cfg['indexer_api_key']}))
 
-for app, port in (('sonarr', 8989), ('radarr', 7878)):
-    ensure('prowlarr', 9696, 'v1', 'applications', app.capitalize(), lambda s, a=app, p=port: set_fields(
-        {**pick(s, implementation=a.capitalize()), 'syncLevel': 'fullSync'},
-        {'prowlarrUrl': PROWLARR_URL, 'baseUrl': f'http://{a}:{p}', 'apiKey': api_key(a)}))
+    for app, port in (('sonarr', 8989), ('radarr', 7878)):
+        ensure('prowlarr', 9696, 'v1', 'applications', app.capitalize(), lambda s, a=app, p=port: set_fields(
+            {**pick(s, implementation=a.capitalize()), 'syncLevel': 'fullSync'},
+            {'prowlarrUrl': PROWLARR_URL, 'baseUrl': f'http://{a}:{p}', 'apiKey': api_key(a)}))
 
-for a in call('prowlarr', 9696, 'v1', 'GET', 'applications'):  # entries added before Prowlarr moved behind the VPN
-    url = next(f for f in a['fields'] if f['name'] == 'prowlarrUrl')
-    if url['value'] != PROWLARR_URL:
-        url['value'] = PROWLARR_URL
-        call('prowlarr', 9696, 'v1', 'PUT', f"applications/{a['id']}?forceSave=true", a)
-        changed = True
+    for a in call('prowlarr', 9696, 'v1', 'GET', 'applications'):  # entries added before Prowlarr moved behind the VPN
+        url = next(f for f in a['fields'] if f['name'] == 'prowlarrUrl')
+        if url['value'] != PROWLARR_URL:
+            url['value'] = PROWLARR_URL
+            call('prowlarr', 9696, 'v1', 'PUT', f"applications/{a['id']}?forceSave=true", a)
+            changed = True
 
 print('changed' if changed else 'ok')
