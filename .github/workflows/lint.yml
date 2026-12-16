@@ -40,6 +40,8 @@ jobs:
           indexer_name: ""  # skips adding the indexer: it needs a real key
           indexer_api_key: ci
           nzbget_password: ci
+          jellyfin_admin_user: ci
+          jellyfin_admin_password: ci-password
           EOF
       - name: First run
         run: ansible-playbook local.yml
