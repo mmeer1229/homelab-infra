@@ -7,7 +7,7 @@
       "description": "Images in the compose template",
       "customType": "regex",
       "managerFilePatterns": ["/(^|/)compose\\.yml\\.j2$/"],
-      "matchStrings": ["image:\\s*(?<depName>[^\\s:]+):(?<currentValue>\\S+)"],
+      "matchStrings": ["image:\\s*(?<depName>[^\\s:@]+):(?<currentValue>[^\\s@]+)(@(?<currentDigest>sha256:[a-f0-9]+))?"],
       "datasourceTemplate": "docker"
     }
   ],
