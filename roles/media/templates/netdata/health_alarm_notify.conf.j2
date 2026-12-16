@@ -1,0 +1,4 @@
+# Managed by Ansible (roles/media in homelab-infra). Overrides Netdata's stock notification settings.
+# The topic is the only secret: anyone who knows it can read the alerts.
+SEND_NTFY="{{ 'YES' if ntfy_topic else 'NO' }}"
+DEFAULT_RECIPIENT_NTFY="https://ntfy.sh/{{ ntfy_topic }}"

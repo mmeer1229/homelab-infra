@@ -1,0 +1,6 @@
+# Managed by Ansible (roles/media in homelab-infra).
+[db]
+    # Keep history small: the OS disk also holds the media.
+    dbengine tier 0 retention size = 256MiB
+    dbengine tier 1 retention size = 128MiB
+    dbengine tier 2 retention size = 64MiB
