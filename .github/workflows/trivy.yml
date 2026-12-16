@@ -25,9 +25,17 @@ jobs:
           tar xzf t.tgz trivy
       - name: Scan images
         run: |
+          # Counts on the summary page (it holds 1 MB); full tables in this step's log.
+          { echo "| Image | Critical | High |"; echo "|---|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
           for img in $(grep -hoP '^\s*image:\s*\K\S+' roles/*/templates/compose.yml.j2); do
-            ./trivy image --quiet --severity HIGH,CRITICAL --ignore-unfixed "$img" > out.txt 2>&1 || true
-            { echo "### $img"; echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            rm -f r.json
+            ./trivy image --quiet --severity HIGH,CRITICAL --ignore-unfixed --format json -o r.json "$img" || true
+            if [ -s r.json ]; then
+              echo "::group::$img" && ./trivy convert --format table r.json && echo "::endgroup::"
+              jq -r --arg i "$img" '[.Results[]?.Vulnerabilities[]?] | "| `\($i)` | \(map(select(.Severity == "CRITICAL")) | length) | \(map(select(.Severity == "HIGH")) | length) |"' r.json >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "| \`$img\` | scan failed | |" >> "$GITHUB_STEP_SUMMARY"
+            fi
           done
       - name: Scan config
         run: |
