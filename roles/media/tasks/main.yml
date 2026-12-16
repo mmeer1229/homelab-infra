@@ -64,12 +64,16 @@
 
 - name: Create Netdata directories
   ansible.builtin.file:
-    path: "{{ media_appdata_dir }}/netdata/{{ item }}"
+    path: "{{ media_appdata_dir }}/netdata/{{ item.path }}"
     state: directory
-    owner: "201"  # the netdata user inside its image
-    group: "201"
-    mode: "0750"
-  loop: [config, config/health.d, lib, cache]
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "{{ item.mode }}"
+  loop:  # 201 is the netdata user inside its image; health.d is what Netdata resets it to on start
+    - {path: config, owner: "201", mode: "0750"}
+    - {path: config/health.d, owner: root, mode: "0755"}
+    - {path: lib, owner: "201", mode: "0750"}
+    - {path: cache, owner: "201", mode: "0750"}
 
 - name: Write Netdata config and alerts
   ansible.builtin.template:
