@@ -31,11 +31,4 @@ chart labels: mount_point=/
         info: The battery dropped 3% or more in 15 minutes; the laptop is probably unplugged
           to: sysadmin
 
-    template: homelab_nvme_smart
-          on: smartctl.device_smart_status
-      lookup: max -5m unaligned of failed
-       every: 5m
-        crit: $this > 0
-     summary: NVMe health check failed
-        info: The drive's own SMART self-assessment failed; back up and replace it
-          to: sysadmin
+# NVMe SMART health is watched by smartd on the host (base role): reading it from here needs SYS_ADMIN.

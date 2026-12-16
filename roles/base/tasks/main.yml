@@ -36,6 +36,45 @@
     default: deny
     direction: incoming
 
+- name: Look up the lxd group
+  ansible.builtin.getent:
+    database: group
+    key: lxd
+    fail_key: false
+
+- name: Take everyone out of the lxd group (root-equivalent without a sudo password; LXD isn't used)
+  ansible.builtin.command: gpasswd -d {{ item }} lxd
+  loop: "{{ ((ansible_facts.getent_group.lxd | default(none, true)) or ['', '', ''])[2].split(',') | select | list }}"
+  changed_when: true
+
+- name: Check for an NVMe drive
+  ansible.builtin.stat:
+    path: /dev/nvme0
+  register: base_nvme
+
+- name: Install smartd (drive health)
+  ansible.builtin.apt:
+    name: smartmontools
+    install_recommends: false  # recommends pull in a mail server
+  when: base_nvme.stat.exists
+
+- name: Send drive health problems to the phone
+  ansible.builtin.template:
+    src: smart-ntfy.j2
+    dest: /usr/local/lib/smart-ntfy
+    mode: "0700"
+  when: base_nvme.stat.exists
+
+- name: Watch the NVMe drive with smartd
+  ansible.builtin.copy:
+    content: |
+      # Managed by Ansible (roles/base in homelab-infra). Checks /dev/nvme0 and runs smart-ntfy on a problem.
+      /dev/nvme0 -a -m root -M exec /usr/local/lib/smart-ntfy
+    dest: /etc/smartd.conf
+    mode: "0644"
+  when: base_nvme.stat.exists
+  notify: Restart smartd
+
 - name: Create logind drop-in directory
   ansible.builtin.file:
     path: /etc/systemd/logind.conf.d

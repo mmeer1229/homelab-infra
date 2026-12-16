@@ -1,0 +1,6 @@
+#!/bin/sh
+# Managed by Ansible (roles/base in homelab-infra). smartd runs this when the drive reports a problem.
+{% if ntfy_topic %}
+exec curl -fsS -m 20 -H "Title: Drive problem: $SMARTD_FAILTYPE on $SMARTD_DEVICE" -H "Priority: high" \
+  -d "$SMARTD_MESSAGE" "https://ntfy.sh/{{ ntfy_topic }}"
+{% endif %}

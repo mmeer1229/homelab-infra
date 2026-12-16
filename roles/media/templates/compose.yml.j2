@@ -88,27 +88,36 @@ services:
       - {{ media_appdata_dir }}/seerr:/app/config
 
   # Monitoring: dashboard on port 19999 (home network only, by UFW), alerts to the phone through ntfy.
+  # No extra privileges, host processes or host filesystem: a bug in Netdata must not mean root on the laptop.
   netdata:
     image: netdata/netdata:v2.13.0
     restart: unless-stopped
     network_mode: host  # sees the real network and Wi-Fi; no Docker port publishing, so UFW applies
-    pid: host
-    cap_add: [SYS_PTRACE, SYS_ADMIN, SYS_RAWIO]
-    security_opt: [apparmor=unconfined]
     environment:
       DO_NOT_TRACK: "1"
+      DOCKER_HOST: tcp://127.0.0.1:2375  # container names, through the read-only proxy below
     volumes:
       - {{ media_appdata_dir }}/netdata/config:/etc/netdata
       - {{ media_appdata_dir }}/netdata/lib:/var/lib/netdata
       - {{ media_appdata_dir }}/netdata/cache:/var/cache/netdata
-      - /:/host/root:ro,rslave
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /etc/os-release:/host/etc/os-release:ro
       - /etc/passwd:/host/etc/passwd:ro
       - /etc/group:/host/etc/group:ro
+
+  # Lets Netdata list containers and images, nothing else: the Docker socket itself is root on the host.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:3.4@sha256:0467aabfeed03217eda01a041ac7b207d764370658c6f3e1d48a08cbe2d8204d
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/run]
+    environment:
+      CONTAINERS: "1"
+      IMAGES: "1"
+      INFO: "1"
+      POST: "0"  # read-only
+    ports:
+      - "127.0.0.1:2375:2375"
+    volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-{% if media_nvme.stat.exists %}
-    devices:
-      - /dev/nvme0:/dev/nvme0  # SMART health
-{% endif %}
