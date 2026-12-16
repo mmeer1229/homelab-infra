@@ -1,0 +1,45 @@
+---
+# Known HIGH/CRITICAL vulnerabilities in the images we run, and risky settings in the repo.
+# Report only: results go to the run's summary page and never block a merge.
+name: trivy
+on:
+  pull_request:
+    paths: ["roles/*/templates/compose.yml.j2", ".github/workflows/trivy.yml"]
+  schedule:
+    - cron: "17 6 * * 1"  # Mondays
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install trivy
+        env:
+          V: 0.77.0
+          SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+        run: |
+          curl -sSfLo t.tgz "https://github.com/aquasecurity/trivy/releases/download/v$V/trivy_${V}_Linux-64bit.tar.gz"
+          echo "$SHA256  t.tgz" | sha256sum -c -
+          tar xzf t.tgz trivy
+      - name: Scan images
+        run: |
+          # Counts on the summary page (it holds 1 MB); full tables in this step's log.
+          { echo "| Image | Critical | High |"; echo "|---|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
+          for img in $(grep -hoP '^\s*image:\s*\K\S+' roles/*/templates/compose.yml.j2); do
+            rm -f r.json
+            ./trivy image --quiet --severity HIGH,CRITICAL --ignore-unfixed --format json -o r.json "$img" || true
+            if [ -s r.json ]; then
+              echo "::group::$img" && ./trivy convert --format table r.json && echo "::endgroup::"
+              jq -r --arg i "$img" '[.Results[]?.Vulnerabilities[]?.Severity]
+                | "| `\($i)` | \(map(select(. == "CRITICAL")) | length) | \(map(select(. == "HIGH")) | length) |"' \
+                r.json >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "| \`$img\` | scan failed | |" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+      - name: Scan config
+        run: |
+          ./trivy config --quiet --severity HIGH,CRITICAL . > out.txt 2>&1 || true
+          { echo "### Repo config"; echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

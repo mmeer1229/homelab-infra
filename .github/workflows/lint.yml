@@ -10,8 +10,8 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
       - run: pip install ansible-lint
@@ -22,7 +22,7 @@ jobs:
   apply:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: pipx install --include-deps ansible
       # The real secrets are vaulted and the vault password only exists on the homelab; use throwaway values here.
       - name: Fake secrets
@@ -49,3 +49,36 @@ jobs:
         run: |
           ansible-playbook local.yml | tee run2.log
           grep -qE 'changed=0 .*failed=0' run2.log
+
+  # Blocks the merge: anything that looks like a secret anywhere in the history, or a private name
+  # (the PRIVATE_WORDS repo secret) in the files or in this change's commits, title or description.
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: gitleaks (whole history)
+        env:
+          V: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -sSfLo gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/v$V/gitleaks_${V}_linux_x64.tar.gz"
+          echo "$SHA256  gl.tgz" | sha256sum -c -
+          tar xzf gl.tgz gitleaks
+          ./gitleaks git --redact --log-opts=--all .
+      - name: No private names
+        env:
+          PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}  # separated by | or new lines
+          SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          [ -n "$PRIVATE_WORDS" ] || { echo "::error::The PRIVATE_WORDS repo secret is not set"; exit 1; }
+          printf '%s\n' "$PRIVATE_WORDS" | tr '|' '\n' | sed '/^[[:space:]]*$/d' > "$RUNNER_TEMP/words"
+          # Only file names are printed, never the matching text, so the logs don't leak the words.
+          bad=0
+          git grep -I -i -F -l -f "$RUNNER_TEMP/words" && bad=1
+          git log --format=%B "$SINCE..HEAD" | grep -q -i -F -f "$RUNNER_TEMP/words" && { echo "a commit message"; bad=1; }
+          printf '%s\n%s\n' "$TITLE" "$BODY" | grep -q -i -F -f "$RUNNER_TEMP/words" && { echo "the PR title or description"; bad=1; }
+          [ $bad = 0 ] || { echo "::error::Private names found in the places listed above"; exit 1; }
