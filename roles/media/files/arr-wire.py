@@ -8,6 +8,7 @@ must be edited in the app's UI (or the entry deleted so the next run re-adds it)
 import json, re, sys, time, urllib.error, urllib.request
 
 cfg = json.load(open(sys.argv[1]))
+PROWLARR_URL = 'http://gluetun:9696'  # Prowlarr shares gluetun's network, so that's its name to other apps
 changed = False
 
 
@@ -84,6 +85,13 @@ if cfg['indexer_name']:  # empty in CI: Prowlarr checks the key with the indexer
 for app, port in (('sonarr', 8989), ('radarr', 7878)):
     ensure('prowlarr', 9696, 'v1', 'applications', app.capitalize(), lambda s, a=app, p=port: set_fields(
         {**pick(s, implementation=a.capitalize()), 'syncLevel': 'fullSync'},
-        {'prowlarrUrl': 'http://prowlarr:9696', 'baseUrl': f'http://{a}:{p}', 'apiKey': api_key(a)}))
+        {'prowlarrUrl': PROWLARR_URL, 'baseUrl': f'http://{a}:{p}', 'apiKey': api_key(a)}))
+
+for a in call('prowlarr', 9696, 'v1', 'GET', 'applications'):  # entries added before Prowlarr moved behind the VPN
+    url = next(f for f in a['fields'] if f['name'] == 'prowlarrUrl')
+    if url['value'] != PROWLARR_URL:
+        url['value'] = PROWLARR_URL
+        call('prowlarr', 9696, 'v1', 'PUT', f"applications/{a['id']}?forceSave=true", a)
+        changed = True
 
 print('changed' if changed else 'ok')

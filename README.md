@@ -24,7 +24,7 @@ The host configures itself. A systemd timer runs `ansible-pull` every 30 minutes
 - Jellyfin on port 8096 (home network only, no port forwards), with Intel GPU transcoding when there is a GPU
 - TRaSH Guides layout under `/srv/data` (`media/` and `downloads/` on one filesystem so hardlinks work), app config under `/srv/appdata`
 - gluetun: a WireGuard VPN tunnel for the download client
-- NZBGet inside gluetun's network, so it has no network if the tunnel drops; web UI on port 6789
+- NZBGet and Prowlarr inside gluetun's network, so they have no network if the tunnel drops; web UIs on ports 6789 and 9696
 - Prowlarr (9696), Sonarr (8989), Radarr (7878): `arr-wire.py` connects them through their APIs (indexer in Prowlarr, synced to Sonarr and Radarr; NZBGet as their download client; root folders)
 - Seerr (5055) for requests, signing in with Jellyfin accounts
 
