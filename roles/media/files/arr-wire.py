@@ -2,8 +2,8 @@
 """Connect Prowlarr, Sonarr and Radarr to each other and to NZBGet through their APIs.
 
 Settings come from the JSON file named as the first argument (it holds secrets). Prints "changed" if anything was added.
-shortcut: only adds what is missing and never updates existing entries, so a changed password
-must be edited in the app's UI (or the entry deleted so the next run re-adds it).
+shortcut: only adds what is missing and never updates existing entries (except Prowlarr's app links,
+which it repairs), so a changed password must be edited in the app's UI (or the entry deleted so the next run re-adds it).
 """
 import json, re, sys, time, urllib.error, urllib.request
 
@@ -27,7 +27,8 @@ def api_key(app):
     return wait(lambda: re.search(r'<ApiKey>([^<]+)', open(f"{cfg['appdata']}/{app}/config.xml").read()).group(1))
 
 
-def call(app, port, ver, method, path, body=None):
+def call(app, port, ver, method, path, body=None, fail_ok=False):
+    """fail_ok: return None on a 4xx instead of exiting."""
     def go():
         req = urllib.request.Request(
             f'http://localhost:{port}/api/{ver}/{path}', method=method,
@@ -39,6 +40,8 @@ def call(app, port, ver, method, path, body=None):
         except urllib.error.HTTPError as e:
             if e.code >= 500 or e.code == 401:  # still starting up
                 raise OSError(e.code)
+            if fail_ok:
+                return None
             err = re.sub(r'"attemptedValue":\s*"[^"]*"', '"attemptedValue": "***"', e.read().decode())  # may echo a secret
             sys.exit(f'{app} {method} {path}: {e.code} {err[:800]}')
     return wait(go)
@@ -88,10 +91,12 @@ if cfg['indexer_name']:  # empty in CI: Prowlarr checks the key with the indexer
             {**pick(s, implementation=a.capitalize()), 'syncLevel': 'fullSync'},
             {'prowlarrUrl': PROWLARR_URL, 'baseUrl': f'http://{a}:{p}', 'apiKey': api_key(a)}))
 
-    for a in call('prowlarr', 9696, 'v1', 'GET', 'applications'):  # entries added before Prowlarr moved behind the VPN
-        url = next(f for f in a['fields'] if f['name'] == 'prowlarrUrl')
-        if url['value'] != PROWLARR_URL:
-            url['value'] = PROWLARR_URL
+    # Repair links that broke: an old Prowlarr address, or the app's API key was regenerated (its test fails).
+    for a in call('prowlarr', 9696, 'v1', 'GET', 'applications'):
+        f = {x['name']: x for x in a['fields']}
+        if f['prowlarrUrl']['value'] != PROWLARR_URL or call('prowlarr', 9696, 'v1', 'POST', 'applications/test', a, fail_ok=True) is None:
+            f['prowlarrUrl']['value'] = PROWLARR_URL
+            f['apiKey']['value'] = api_key(a['implementation'].lower())
             call('prowlarr', 9696, 'v1', 'PUT', f"applications/{a['id']}?forceSave=true", a)
             changed = True
 
