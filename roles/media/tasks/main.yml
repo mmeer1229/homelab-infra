@@ -57,6 +57,37 @@
     key: render
   when: media_gpu.stat.exists
 
+- name: Check for an NVMe drive (SMART health in Netdata)
+  ansible.builtin.stat:
+    path: /dev/nvme0
+  register: media_nvme
+
+- name: Create Netdata directories
+  ansible.builtin.file:
+    path: "{{ media_appdata_dir }}/netdata/{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "{{ item.mode }}"
+  loop:  # 201 is the netdata user inside its image; health.d is what Netdata resets it to on start
+    - {path: config, owner: "201", mode: "0750"}
+    - {path: config/health.d, owner: root, mode: "0755"}
+    - {path: lib, owner: "201", mode: "0750"}
+    - {path: cache, owner: "201", mode: "0750"}
+
+- name: Write Netdata config and alerts
+  ansible.builtin.template:
+    src: "netdata/{{ item.src }}"
+    dest: "{{ media_appdata_dir }}/netdata/config/{{ item.dest }}"
+    owner: root
+    group: "201"
+    mode: "0640"
+  loop:
+    - {src: netdata.conf.j2, dest: netdata.conf}
+    - {src: health_alarm_notify.conf.j2, dest: health_alarm_notify.conf}  # holds the ntfy topic
+    - {src: homelab.conf.j2, dest: health.d/homelab.conf}
+  notify: Restart Netdata
+
 - name: Write compose file
   ansible.builtin.template:
     src: compose.yml.j2

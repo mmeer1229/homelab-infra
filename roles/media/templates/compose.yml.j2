@@ -86,3 +86,29 @@ services:
       - "5055:5055"
     volumes:
       - {{ media_appdata_dir }}/seerr:/app/config
+
+  # Monitoring: dashboard on port 19999 (home network only, by UFW), alerts to the phone through ntfy.
+  netdata:
+    image: netdata/netdata:v2.13.0
+    restart: unless-stopped
+    network_mode: host  # sees the real network and Wi-Fi; no Docker port publishing, so UFW applies
+    pid: host
+    cap_add: [SYS_PTRACE, SYS_ADMIN, SYS_RAWIO]
+    security_opt: [apparmor=unconfined]
+    environment:
+      DO_NOT_TRACK: "1"
+    volumes:
+      - {{ media_appdata_dir }}/netdata/config:/etc/netdata
+      - {{ media_appdata_dir }}/netdata/lib:/var/lib/netdata
+      - {{ media_appdata_dir }}/netdata/cache:/var/cache/netdata
+      - /:/host/root:ro,rslave
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /etc/os-release:/host/etc/os-release:ro
+      - /etc/passwd:/host/etc/passwd:ro
+      - /etc/group:/host/etc/group:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+{% if media_nvme.stat.exists %}
+    devices:
+      - /dev/nvme0:/dev/nvme0  # SMART health
+{% endif %}

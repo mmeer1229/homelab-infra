@@ -65,6 +65,7 @@ jobs:
           nzbget_password: ci
           jellyfin_admin_user: ci
           jellyfin_admin_password: ci-password
+          ntfy_topic: ""  # no phone alerts from CI
           EOF
       - name: First run
         run: ansible-playbook local.yml
@@ -89,6 +90,16 @@ jobs:
             if fetch $c; then echo "::error::$c reached the internet with the tunnel down"; exit 1; fi
           done
           echo "Tunnel up: both apps' traffic went through it. Tunnel down: both are cut off."
+      - name: Netdata loaded our alerts
+        run: |
+          # Battery and NVMe alerts need hardware the runner doesn't have; these two must exist.
+          for a in homelab_disk_free homelab_container_stopped; do
+            for i in $(seq 24); do  # charts (and so alerts) appear as collectors find things; give it 2 minutes
+              curl -sf localhost:19999/api/v1/alarms?all | jq -e --arg a "$a" '[.alarms[].name] | index($a)' >/dev/null && break
+              [ "$i" = 24 ] && { echo "::error::Netdata didn't load alert $a"; exit 1; }
+              sleep 5
+            done
+          done
 
   # Blocks the merge: anything that looks like a secret anywhere in the history, or a private name
   # (the PRIVATE_WORDS repo secret) in the files or in this change's commits, title or description.

@@ -22,6 +22,14 @@
     from_ip: "{{ base_lan_cidr }}"
     comment: ssh from LAN
 
+- name: Allow the Netdata dashboard from the LAN
+  community.general.ufw:
+    rule: allow
+    port: "19999"
+    proto: tcp
+    from_ip: "{{ base_lan_cidr }}"
+    comment: netdata from LAN
+
 - name: Enable firewall (default deny incoming)
   community.general.ufw:
     state: enabled

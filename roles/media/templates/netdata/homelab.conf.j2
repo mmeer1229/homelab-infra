@@ -1,0 +1,41 @@
+# Managed by Ansible (roles/media in homelab-infra). Homelab alerts, on top of Netdata's stock ones.
+
+    template: homelab_disk_free
+          on: disk.space
+chart labels: mount_point=/
+      lookup: average -1m unaligned of avail
+       units: GiB
+       every: 1m
+        warn: $this < 30
+        crit: $this < {{ (media_min_free_mb / 1024) | round(0, 'ceil') | int + 1 }}
+     summary: Low disk space
+        info: Free space on the main disk; downloads stop below {{ (media_min_free_mb / 1024) | int }} GiB
+          to: sysadmin
+
+    template: homelab_container_stopped
+          on: docker.container_state
+      lookup: max -1m unaligned of exited,dead
+       every: 1m
+        crit: $this > 0
+     summary: Container ${label:container_name} stopped
+        info: A container exited or died
+          to: sysadmin
+
+    template: homelab_battery_draining
+          on: powersupply.capacity
+      lookup: max -15m unaligned of capacity
+        calc: $this - $capacity
+       every: 1m
+        warn: $this >= 3
+     summary: Battery draining
+        info: The battery dropped 3% or more in 15 minutes; the laptop is probably unplugged
+          to: sysadmin
+
+    template: homelab_nvme_smart
+          on: smartctl.device_smart_status
+      lookup: max -5m unaligned of failed
+       every: 5m
+        crit: $this > 0
+     summary: NVMe health check failed
+        info: The drive's own SMART self-assessment failed; back up and replace it
+          to: sysadmin
