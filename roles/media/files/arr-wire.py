@@ -122,23 +122,23 @@ for app, port, folder, category in (('sonarr', 8989, '/data/media/tv', 'tv'), ('
         'tvCategory': c, 'movieCategory': c}))
     ensure(app, port, 'v3', 'notification', 'jellyfin', lambda s: jellyfin_link(pick(s, implementation='MediaBrowser')))
 
-if cfg['indexer_name']:  # empty in CI: Prowlarr checks the key with the indexer, and its app entries need
-    # the tunnel's DNS to find Sonarr/Radarr; CI has no tunnel (and with no indexer they'd sync nothing anyway)
+if cfg['indexer_name']:  # empty in CI: Prowlarr checks the key with the indexer even with forceSave
     ensure('prowlarr', 9696, 'v1', 'indexer', cfg['indexer_name'], lambda s: set_fields(
         {**pick(s, name=cfg['indexer_name']), 'appProfileId': 1}, {'apiKey': cfg['indexer_api_key']}))
 
-    for app, port in (('sonarr', 8989), ('radarr', 7878)):
-        ensure('prowlarr', 9696, 'v1', 'applications', app.capitalize(), lambda s, a=app, p=port: set_fields(
-            {**pick(s, implementation=a.capitalize()), 'syncLevel': 'fullSync'},
-            {'prowlarrUrl': PROWLARR_URL, 'baseUrl': f'http://{a}:{p}', 'apiKey': api_key(a)}))
+# Prowlarr finds Sonarr/Radarr through the tunnel's DNS, so these need the VPN up (CI has a fake one).
+for app, port in (('sonarr', 8989), ('radarr', 7878)):
+    ensure('prowlarr', 9696, 'v1', 'applications', app.capitalize(), lambda s, a=app, p=port: set_fields(
+        {**pick(s, implementation=a.capitalize()), 'syncLevel': 'fullSync'},
+        {'prowlarrUrl': PROWLARR_URL, 'baseUrl': f'http://{a}:{p}', 'apiKey': api_key(a)}))
 
-    # Repair links that broke: an old Prowlarr address, or the app's API key was regenerated (its test fails).
-    for a in call('prowlarr', 9696, 'v1', 'GET', 'applications'):
-        f = {x['name']: x for x in a['fields']}
-        if f['prowlarrUrl']['value'] != PROWLARR_URL or call('prowlarr', 9696, 'v1', 'POST', 'applications/test', a, fail_ok=True) is None:
-            f['prowlarrUrl']['value'] = PROWLARR_URL
-            f['apiKey']['value'] = api_key(a['implementation'].lower())
-            call('prowlarr', 9696, 'v1', 'PUT', f"applications/{a['id']}?forceSave=true", a)
-            changed = True
+# Repair links that broke: an old Prowlarr address, or the app's API key was regenerated (its test fails).
+for a in call('prowlarr', 9696, 'v1', 'GET', 'applications'):
+    f = {x['name']: x for x in a['fields']}
+    if f['prowlarrUrl']['value'] != PROWLARR_URL or call('prowlarr', 9696, 'v1', 'POST', 'applications/test', a, fail_ok=True) is None:
+        f['prowlarrUrl']['value'] = PROWLARR_URL
+        f['apiKey']['value'] = api_key(a['implementation'].lower())
+        call('prowlarr', 9696, 'v1', 'PUT', f"applications/{a['id']}?forceSave=true", a)
+        changed = True
 
 print('changed' if changed else 'ok')

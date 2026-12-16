@@ -5,3 +5,4 @@ media_appdata_dir: /srv/appdata
 media_compose_dir: /opt/media
 media_min_free_mb: 20480  # downloads pause / imports stop below this; media shares the OS disk
 # Provider settings and credentials (vpn_*, usenet_*, indexer_*, nzbget_password) are in vars/secrets.yml, fully vaulted.
+# vpn_provider "custom" (CI's fake server) also needs vpn_endpoint_ip, vpn_endpoint_port and vpn_server_public_key.
