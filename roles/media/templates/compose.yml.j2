@@ -25,6 +25,7 @@ services:
     cap_add: [NET_ADMIN]
     ports:
       - "6789:6789"  # NZBGet web UI (it shares gluetun's network)
+      - "9696:9696"  # Prowlarr web UI (same)
     devices:
       - /dev/net/tun:/dev/net/tun
     env_file: gluetun.env
@@ -40,15 +41,14 @@ services:
       - {{ media_appdata_dir }}/nzbget:/config
       - {{ media_data_dir }}/downloads:/data/downloads
 
-  # Searches indexers over HTTPS; outside the VPN because some indexers block VPN IPs.
+  # Searches indexers; inside the VPN so the ISP doesn't see which indexers we use. Other apps reach it at gluetun:9696.
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls172
     restart: unless-stopped
+    network_mode: service:gluetun
     environment:
       PUID: "{{ media_user.uid }}"
       PGID: "{{ media_user.group }}"
-    ports:
-      - "9696:9696"
     volumes:
       - {{ media_appdata_dir }}/prowlarr:/config
 
