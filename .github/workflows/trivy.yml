@@ -32,7 +32,9 @@ jobs:
             ./trivy image --quiet --severity HIGH,CRITICAL --ignore-unfixed --format json -o r.json "$img" || true
             if [ -s r.json ]; then
               echo "::group::$img" && ./trivy convert --format table r.json && echo "::endgroup::"
-              jq -r --arg i "$img" '[.Results[]?.Vulnerabilities[]?] | "| `\($i)` | \(map(select(.Severity == "CRITICAL")) | length) | \(map(select(.Severity == "HIGH")) | length) |"' r.json >> "$GITHUB_STEP_SUMMARY"
+              jq -r --arg i "$img" '[.Results[]?.Vulnerabilities[]?.Severity]
+                | "| `\($i)` | \(map(select(. == "CRITICAL")) | length) | \(map(select(. == "HIGH")) | length) |"' \
+                r.json >> "$GITHUB_STEP_SUMMARY"
             else
               echo "| \`$img\` | scan failed | |" >> "$GITHUB_STEP_SUMMARY"
             fi
