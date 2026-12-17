@@ -84,7 +84,13 @@ if not jf('GET', '/System/Info/Public')['StartupWizardCompleted']:
     jf('POST', '/Startup/User', {'Name': cfg['jellyfin_user'], 'Password': cfg['jellyfin_password']})
     jf('POST', '/Startup/Complete')
     changed = True
-token = jf('POST', '/Users/AuthenticateByName', {'Username': cfg['jellyfin_user'], 'Pw': cfg['jellyfin_password']})['AccessToken']
+auth = jf('POST', '/Users/AuthenticateByName', {'Username': cfg['jellyfin_user'], 'Pw': cfg['jellyfin_password']})
+token, user = auth['AccessToken'], auth['User']
+# English audio over the release's default track (some WEB-DLs put a dub first).
+audio = {'AudioLanguagePreference': 'eng', 'PlayDefaultAudioTrack': False}
+if any(user['Configuration'].get(k) != v for k, v in audio.items()):
+    jf('POST', f"/Users/Configuration?userId={user['Id']}", {**user['Configuration'], **audio}, token)
+    changed = True
 if not any(k['AppName'] == 'arr-wire' for k in jf('GET', '/Auth/Keys', token=token)['Items']):
     jf('POST', '/Auth/Keys?app=arr-wire', token=token)
     changed = True

@@ -2,3 +2,4 @@
 # The topic is the only secret: anyone who knows it can read the alerts.
 SEND_NTFY="{{ 'YES' if ntfy_topic else 'NO' }}"
 DEFAULT_RECIPIENT_NTFY="https://ntfy.sh/{{ ntfy_topic }}"
+SEND_EMAIL="NO"  # no mail server here; AUTO logs a failed send on every alert
