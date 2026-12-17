@@ -31,4 +31,16 @@ chart labels: mount_point=/
         info: The battery dropped 3% or more in 15 minutes; the laptop is probably unplugged
           to: sysadmin
 
+    template: homelab_cpu_hot
+          on: system.hw.sensor.temperature.input
+chart labels: driver=coretemp
+      lookup: average -5m unaligned of input
+       units: Celsius
+       every: 1m
+        warn: $this > 85
+        crit: $this > 95
+     summary: CPU running hot (${label:label})
+        info: CPU temperature averaged over 5 minutes; check the vents and that the lid isn't closed on a soft surface
+          to: sysadmin
+
 # NVMe SMART health is watched by smartd on the host (base role): reading it from here needs SYS_ADMIN.
